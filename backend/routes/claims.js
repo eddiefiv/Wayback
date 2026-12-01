@@ -279,6 +279,9 @@ router.post("/:itemId", requireAuth, requireRole("community"), requirePermission
             description: descriptions.shift() || file.originalname
         });
     }
+    const uploadedFilePaths = new Set(
+        (req.files || []).map((file) => `/uploads/${path.basename(file.path)}`)
+    );
 
     if (
         !Number.isInteger(itemId) ||
@@ -302,6 +305,8 @@ router.post("/:itemId", requireAuth, requireRole("community"), requirePermission
                 return true;
             }
 
+            if (uploadedFilePaths.has(entry.file_path)) return false;
+
             try {
                 return new URL(entry.file_path).protocol !== "https:";
             } catch {
@@ -310,7 +315,7 @@ router.post("/:itemId", requireAuth, requireRole("community"), requirePermission
         })
     ) {
         return res.status(400).json({
-            error: "Provide an explanation and 1-10 HTTPS cloud-file links. Each description must be 500 characters or fewer."
+            error: "Provide an explanation and 1-10 supported evidence files or HTTPS links. Each description must be 500 characters or fewer."
         });
     }
 
