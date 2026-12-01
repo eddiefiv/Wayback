@@ -5,6 +5,7 @@ const path = require("path");
 const multer = require("multer");
 const pool = require("./db");
 const itemRoutes = require("./routes/items");
+const matchRoutes = require("./routes/matches");
 const authRoutes = require("./routes/auth");
 const claimRoutes = require("./routes/claims");
 const adminRoutes = require("./routes/admin");
@@ -21,6 +22,7 @@ app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Item API routes
+app.use("/api/items", matchRoutes);
 app.use("/api/items", itemRoutes);
 
 app.use("/api/auth", authRoutes);

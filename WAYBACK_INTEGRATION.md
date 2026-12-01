@@ -3,13 +3,13 @@
 ## What changed
 
 - Security staff can run automatic lost/found matching from the Staff Dashboard. The backend creates persisted match suggestions and notifications for both poster accounts.
-- Community claim submissions now accept uploaded JPEG, PNG, WebP, and PDF evidence (up to five files and 5 MB each), as well as optional HTTPS cloud-file links.
+- The community claim form accepts uploaded JPEG, PNG, WebP, and PDF evidence (up to five files and 5 MB each); cloud-file link fields have been removed from the form.
 
 - The login page sends credentials to the backend and keeps the returned user and JWT in browser `sessionStorage` for the current tab session. Logging out removes that session.
 - The registration page creates an account through `POST /api/auth/register`, validates matching passwords, and provides a link to log in after successful registration.
 - Item listings and item creation use the backend API. Item data is no longer saved in browser `localStorage`.
 - Creating an item now requires a valid login. The backend records the authenticated user's ID instead of attributing every post to a hard-coded development account.
-- Signed-in users can submit ownership claims on open found items, with an explanation and HTTPS cloud-file evidence links for supported multimedia/document types.
+- Signed-in users can submit ownership claims on open found items with an explanation and uploaded proof files.
 - Signed-in users can view their submitted claims, current status, review notes, and evidence links from the My Claims page.
 - Community users can view all items they have posted, including current status and listings removed from public browse, from the My Submissions page.
 - Security staff use a separate `security_staff` role and dashboard to review/approve/deny claims and edit or remove any listing. Public account registration always creates a community account.

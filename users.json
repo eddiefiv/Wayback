@@ -1,0 +1,34 @@
+{
+    "users": [
+        {
+            "name": "Eddie",
+            "email": "ef4654@uncw.edu",
+            "password": "TestPass1234",
+            "role": "user"
+        },
+        {
+            "name": "Keiry Mazariegos",
+            "email": "km6532@uncw.edu",
+            "password": "TestPass1234",
+            "role": "user"
+        },
+        {
+            "name": "Derek Wilkerson",
+            "email": "dmw2348@uncw.edu",
+            "password": "TestPass1234",
+            "role": "user"
+        },
+        {
+            "name": "Security Staff",
+            "email": "secstaff@uncw.edu",
+            "password": "TestPass1234",
+            "role": "security_staff"
+        },
+        {
+            "name": "System Admin",
+            "email": "sysadmin@uncw.edu",
+            "password": "TestPass1234",
+            "role": "system_admin"
+        }
+    ]
+}

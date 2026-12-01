@@ -8,7 +8,6 @@ function RetrievalRequest({ items, token, user, loading }) {
   const { itemId } = useParams();
   const navigate = useNavigate();
   const [explanation, setExplanation] = useState("");
-  const [evidence, setEvidence] = useState([{ file_path: "", description: "" }]);
   const [evidenceFiles, setEvidenceFiles] = useState([]);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -37,34 +36,12 @@ function RetrievalRequest({ items, token, user, loading }) {
     );
   }
 
-  function updateEvidence(index, field, value) {
-    setEvidence((currentEvidence) =>
-      currentEvidence.map((entry, entryIndex) =>
-        entryIndex === index ? { ...entry, [field]: value } : entry
-      )
-    );
-  }
-
-  function addEvidence() {
-    setEvidence((currentEvidence) => [
-      ...currentEvidence,
-      { file_path: "", description: "" }
-    ]);
-  }
-
-  function removeEvidence(index) {
-    setEvidence((currentEvidence) =>
-      currentEvidence.filter((_, entryIndex) => entryIndex !== index)
-    );
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
 
-    const validLinks = evidence.filter((entry) => entry.file_path.trim());
-    if (validLinks.length === 0 && evidenceFiles.length === 0) {
-      setError("Provide at least one uploaded file or cloud-file link.");
+    if (evidenceFiles.length === 0) {
+      setError("Upload at least one evidence file.");
       return;
     }
     if (evidenceFiles.length > 5) {
@@ -81,10 +58,7 @@ function RetrievalRequest({ items, token, user, loading }) {
     try {
       const formData = new FormData();
       formData.set("explanation", explanation);
-      formData.set("evidence", JSON.stringify(validLinks.map((entry) => ({
-        file_path: entry.file_path.trim(),
-        description: entry.description.trim()
-      }))));
+      formData.set("evidence", "[]");
       formData.set("evidence_descriptions", JSON.stringify(
         Array.from(evidenceFiles, () => "")
       ));
@@ -155,59 +129,16 @@ function RetrievalRequest({ items, token, user, loading }) {
 
               <fieldset>
                 <legend>Proof of ownership</legend>
-                <p>Upload plausible proof and/or provide HTTPS links to shared files.</p>
-                <label htmlFor="claim-evidence-files">Upload image or PDF evidence (max 5 files, 5 MB each)</label>
+                <p>Upload an image or PDF that helps show you own this item.</p>
+                <label htmlFor="claim-evidence-files">Evidence files (1-5 files, up to 5 MB each)</label>
                 <input
                   id="claim-evidence-files"
                   type="file"
                   accept="image/jpeg,image/png,image/webp,application/pdf"
                   multiple
+                  required
                   onChange={(event) => setEvidenceFiles(Array.from(event.target.files || []))}
                 />
-                {evidence.map((entry, index) => (
-                  <div className="claim-evidence-entry" key={index}>
-                    <label htmlFor={`evidence-link-${index}`}>Cloud-file link</label>
-                    <input
-                      id={`evidence-link-${index}`}
-                      type="url"
-                      value={entry.file_path}
-                      onChange={(event) =>
-                        updateEvidence(index, "file_path", event.target.value)
-                      }
-                      maxLength={2048}
-                      placeholder="https://cloud.example.com/shared-file"
-                    />
-                    <label htmlFor={`evidence-description-${index}`}>
-                      Description (optional)
-                    </label>
-                    <input
-                      id={`evidence-description-${index}`}
-                      type="text"
-                      value={entry.description}
-                      onChange={(event) =>
-                        updateEvidence(index, "description", event.target.value)
-                      }
-                      maxLength={500}
-                    />
-                    {evidence.length > 1 && (
-                      <button
-                        type="button"
-                        className="remove-evidence"
-                        onClick={() => removeEvidence(index)}
-                      >
-                        Remove link
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className="add-evidence"
-                  onClick={addEvidence}
-                  disabled={evidence.length >= 10}
-                >
-                  Add another evidence link
-                </button>
               </fieldset>
 
               {error && <p className="error-message" role="alert">{error}</p>}

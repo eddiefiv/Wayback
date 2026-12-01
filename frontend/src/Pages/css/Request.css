@@ -48,24 +48,6 @@
   color: var(--muted-text);
 }
 
-.claim-evidence-entry {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-}
-
-.claim-form .add-evidence,
-.claim-form .remove-evidence {
-  align-self: flex-start;
-}
-
-.claim-form .remove-evidence {
-  background: #64748b;
-}
-
 .claim-form .error-message {
   margin: 0;
 }
