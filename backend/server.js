@@ -14,9 +14,22 @@ const notificationRoutes = require("./routes/notifications");
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+app.disable("x-powered-by");
+
 app.use(cors({
     origin: process.env.CORS_ORIGIN || "http://localhost:5173"
 }));
+
+app.use((req, res, next) => {
+    res.removeHeader("Server");
+    res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'"
+    );
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    next();
+});
 
 app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
