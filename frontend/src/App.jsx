@@ -13,6 +13,7 @@ import MyClaims from "./Pages/MyClaims.jsx";
 import StaffDashboard from "./Pages/StaffDashboard.jsx";
 import MySubmissions from "./Pages/MySubmissions.jsx";
 import SystemAdmin from "./Pages/SystemAdmin.jsx";
+import Notifications from "./Pages/Notifications.jsx";
 import { getItems } from "./api.js";
 
 function readStoredAuth() {
@@ -184,6 +185,19 @@ function App() {
               <Navigate to="/unauthorized" replace />
             ) : (
               <p>Please <Link to="/login">log in</Link> to view your submissions.</p>
+            )
+          }
+        />
+
+        <Route
+          path="/notifications"
+          element={
+            auth?.user.role === "community" ? (
+              <Notifications token={auth.token} />
+            ) : auth?.user ? (
+              <Navigate to="/unauthorized" replace />
+            ) : (
+              <p>Please <Link to="/login">log in</Link> to view notifications.</p>
             )
           }
         />

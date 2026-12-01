@@ -9,6 +9,7 @@ function RetrievalRequest({ items, token, user, loading }) {
   const navigate = useNavigate();
   const [explanation, setExplanation] = useState("");
   const [evidence, setEvidence] = useState([{ file_path: "", description: "" }]);
+  const [evidenceFiles, setEvidenceFiles] = useState([]);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -61,25 +62,36 @@ function RetrievalRequest({ items, token, user, loading }) {
     event.preventDefault();
     setError("");
 
-    if (evidence.some((entry) => !entry.file_path.trim())) {
-      setError("Provide a cloud-file link for each evidence entry.");
+    const validLinks = evidence.filter((entry) => entry.file_path.trim());
+    if (validLinks.length === 0 && evidenceFiles.length === 0) {
+      setError("Provide at least one uploaded file or cloud-file link.");
+      return;
+    }
+    if (evidenceFiles.length > 5) {
+      setError("You can upload up to 5 evidence files.");
+      return;
+    }
+    if (evidenceFiles.some((file) => file.size > 5 * 1024 * 1024)) {
+      setError("Each evidence file must be 5 MB or smaller.");
       return;
     }
 
     setSubmitting(true);
 
     try {
-      await submitClaim(
-        itemId,
-        {
-          explanation,
-          evidence: evidence.map((entry) => ({
-            file_path: entry.file_path.trim(),
-            description: entry.description.trim()
-          }))
-        },
-        token
-      );
+      const formData = new FormData();
+      formData.set("explanation", explanation);
+      formData.set("evidence", JSON.stringify(validLinks.map((entry) => ({
+        file_path: entry.file_path.trim(),
+        description: entry.description.trim()
+      }))));
+      formData.set("evidence_descriptions", JSON.stringify(
+        Array.from(evidenceFiles, () => "")
+      ));
+      for (const file of evidenceFiles) {
+        formData.append("evidence_files", file);
+      }
+      await submitClaim(itemId, formData, token);
       setSuccess(true);
     } catch (requestError) {
       console.error("Claim submission failed:", requestError);
@@ -142,8 +154,16 @@ function RetrievalRequest({ items, token, user, loading }) {
               />
 
               <fieldset>
-                <legend>Evidence links</legend>
-                <p>Provide HTTPS links to cloud files (photos, videos, audio, or documents).</p>
+                <legend>Proof of ownership</legend>
+                <p>Upload plausible proof and/or provide HTTPS links to shared files.</p>
+                <label htmlFor="claim-evidence-files">Upload image or PDF evidence (max 5 files, 5 MB each)</label>
+                <input
+                  id="claim-evidence-files"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  multiple
+                  onChange={(event) => setEvidenceFiles(Array.from(event.target.files || []))}
+                />
                 {evidence.map((entry, index) => (
                   <div className="claim-evidence-entry" key={index}>
                     <label htmlFor={`evidence-link-${index}`}>Cloud-file link</label>
@@ -156,7 +176,6 @@ function RetrievalRequest({ items, token, user, loading }) {
                       }
                       maxLength={2048}
                       placeholder="https://cloud.example.com/shared-file"
-                      required
                     />
                     <label htmlFor={`evidence-description-${index}`}>
                       Description (optional)

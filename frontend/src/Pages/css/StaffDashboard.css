@@ -105,6 +105,10 @@
   flex-wrap: wrap;
 }
 
+.staff-actions .match-button {
+  background: #1d4ed8;
+}
+
 .staff-actions .deny-button {
   background: #b91c1c;
 }

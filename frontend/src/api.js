@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, options);
@@ -58,10 +58,46 @@ export function submitClaim(itemId, claim, token) {
   return request(`/claims/${itemId}`, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
       Authorization: `Bearer ${token}`
     },
-    body: JSON.stringify(claim)
+    body: claim instanceof FormData ? claim : (() => {
+      const formData = new FormData();
+      formData.set("explanation", claim.explanation);
+      formData.set("evidence", JSON.stringify(claim.evidence || []));
+      return formData;
+    })()
+  });
+}
+
+export function runItemMatch(itemId, token) {
+  return request(`/items/${itemId}/match`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+}
+
+export function getStaffMatches(token) {
+  return request("/items/matches/staff", {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+}
+
+export function getMyMatches(token) {
+  return request("/items/matches/mine", {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+}
+
+export function getMyNotifications(token) {
+  return request("/notifications/mine", {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+}
+
+export function markNotificationRead(notificationId, token) {
+  return request(`/notifications/${notificationId}/read`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` }
   });
 }
 

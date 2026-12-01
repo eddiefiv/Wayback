@@ -22,6 +22,9 @@ function Header({ user, onLogout }) {
                         {user.role === "community" && (
                             <Link className="nav-link" to="/submissions">My Activity</Link>
                         )}
+                        {user.role === "community" && (
+                            <Link className="nav-link" to="/notifications">Notifications</Link>
+                        )}
                         {user.role === "community" && user.can_claim && (
                             <Link className="nav-link" to="/claims">My Claims</Link>
                         )}

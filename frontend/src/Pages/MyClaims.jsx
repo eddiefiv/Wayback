@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getMyClaims } from "../api.js";
+import { API_URL, getMyClaims } from "../api.js";
 import "./css/MyClaims.css";
 
 function formatDate(dateString) {
@@ -10,6 +10,13 @@ function formatDate(dateString) {
     day: "numeric",
     year: "numeric"
   });
+}
+
+function evidenceUrl(filePath) {
+  if (filePath.startsWith("/uploads/")) {
+    return `${API_URL.replace(/\/api$/, "")}${filePath}`;
+  }
+  return filePath;
 }
 
 function MyClaims({ token }) {
@@ -73,7 +80,7 @@ function MyClaims({ token }) {
               <ul>
                 {claim.evidence.map((entry, index) => (
                   <li key={`${claim.id}-${index}`}>
-                    <a href={entry.file_path} target="_blank" rel="noreferrer">
+                    <a href={evidenceUrl(entry.file_path)} target="_blank" rel="noreferrer">
                       {entry.description || entry.file_path}
                     </a>
                   </li>

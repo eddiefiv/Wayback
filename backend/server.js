@@ -1,20 +1,24 @@
 
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
+const multer = require("multer");
 const pool = require("./db");
 const itemRoutes = require("./routes/items");
 const authRoutes = require("./routes/auth");
 const claimRoutes = require("./routes/claims");
 const adminRoutes = require("./routes/admin");
+const notificationRoutes = require("./routes/notifications");
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(cors({
-    origin: "http://localhost:5173"
+    origin: process.env.CORS_ORIGIN || "http://localhost:5173"
 }));
 
 app.use(express.json());
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Item API routes
 app.use("/api/items", itemRoutes);
@@ -22,6 +26,7 @@ app.use("/api/items", itemRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/claims", claimRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // Test
 app.get("/api/health", async (req, res) => {
@@ -34,6 +39,7 @@ app.get("/api/health", async (req, res) => {
             message: "WayBack API is running!",
             database: result.rows[0].database
         });
+
     } catch (error) {
         console.error("Database connection failed:", error.message);
 
@@ -43,6 +49,23 @@ app.get("/api/health", async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`WayBack API running at http://localhost:${PORT}`);
+app.use((error, req, res, next) => {
+    if (error instanceof multer.MulterError) {
+        if (error.code === "LIMIT_FILE_SIZE") {
+            return res.status(400).json({ error: "Each evidence file must be 5 MB or smaller." });
+        }
+        if (error.code === "LIMIT_FILE_COUNT") {
+            return res.status(400).json({ error: "You can upload up to 5 evidence files." });
+        }
+        return res.status(400).json({ error: "Unsupported evidence upload." });
+    }
+    next(error);
 });
+
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`WayBack API running at http://localhost:${PORT}`);
+    });
+}
+
+module.exports = app;

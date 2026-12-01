@@ -2,6 +2,9 @@
 
 ## What changed
 
+- Security staff can run automatic lost/found matching from the Staff Dashboard. The backend creates persisted match suggestions and notifications for both poster accounts.
+- Community claim submissions now accept uploaded JPEG, PNG, WebP, and PDF evidence (up to five files and 5 MB each), as well as optional HTTPS cloud-file links.
+
 - The login page sends credentials to the backend and keeps the returned user and JWT in browser `sessionStorage` for the current tab session. Logging out removes that session.
 - The registration page creates an account through `POST /api/auth/register`, validates matching passwords, and provides a link to log in after successful registration.
 - Item listings and item creation use the backend API. Item data is no longer saved in browser `localStorage`.

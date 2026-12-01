@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  API_URL,
   getClaimsForReview,
+  getStaffMatches,
   getStaffItems,
   removeItem,
   reviewClaim,
+  runItemMatch,
   updateItem
 } from "../api.js";
 import "./css/StaffDashboard.css";
@@ -17,6 +20,13 @@ function formatDate(value) {
   });
 }
 
+function evidenceUrl(filePath) {
+  if (filePath.startsWith("/uploads/")) {
+    return `${API_URL.replace(/\/api$/, "")}${filePath}`;
+  }
+  return filePath;
+}
+
 function StaffDashboard({ token }) {
   const [claims, setClaims] = useState([]);
   const [items, setItems] = useState([]);
@@ -26,14 +36,17 @@ function StaffDashboard({ token }) {
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [message, setMessage] = useState("");
+  const [matches, setMatches] = useState([]);
 
   const loadDashboard = useCallback(async () => {
-    const [claimsData, itemsData] = await Promise.all([
+    const [claimsData, itemsData, matchesData] = await Promise.all([
       getClaimsForReview(token),
-      getStaffItems(token)
+      getStaffItems(token),
+      getStaffMatches(token)
     ]);
     setClaims(claimsData);
     setItems(itemsData);
+    setMatches(matchesData);
   }, [token]);
 
   useEffect(() => {
@@ -41,13 +54,15 @@ function StaffDashboard({ token }) {
 
     async function load() {
       try {
-        const [claimsData, itemsData] = await Promise.all([
+        const [claimsData, itemsData, matchesData] = await Promise.all([
           getClaimsForReview(token),
-          getStaffItems(token)
+          getStaffItems(token),
+          getStaffMatches(token)
         ]);
         if (active) {
           setClaims(claimsData);
           setItems(itemsData);
+          setMatches(matchesData);
         }
       } catch (requestError) {
         console.error("Could not load staff dashboard:", requestError);
@@ -135,6 +150,22 @@ function StaffDashboard({ token }) {
     }
   }
 
+  async function handleMatch(item) {
+    setSavingId(`match-${item.id}`);
+    setActionError("");
+    setMessage("");
+    try {
+      const result = await runItemMatch(item.id, token);
+      await loadDashboard();
+      setMessage(result.message);
+    } catch (requestError) {
+      console.error("Could not run automatic matching:", requestError);
+      setActionError(requestError.message || "Could not run automatic matching.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
   if (loading) {
     return <main className="staff-dashboard"><p>Loading staff dashboard...</p></main>;
   }
@@ -152,6 +183,7 @@ function StaffDashboard({ token }) {
       <div className="staff-summary">
         <span>{pendingClaims} pending claim{pendingClaims === 1 ? "" : "s"}</span>
         <span>{activeItems} active listing{activeItems === 1 ? "" : "s"}</span>
+        <span>{matches.length} automatic match{matches.length === 1 ? "" : "es"}</span>
       </div>
       {actionError && <p className="error-message" role="alert">{actionError}</p>}
       {message && <p className="success-message" role="status">{message}</p>}
@@ -180,7 +212,7 @@ function StaffDashboard({ token }) {
                 <ul>
                   {claim.evidence.map((entry, index) => (
                     <li key={`${claim.id}-${index}`}>
-                      <a href={entry.file_path} target="_blank" rel="noreferrer">
+                      <a href={evidenceUrl(entry.file_path)} target="_blank" rel="noreferrer">
                         {entry.description || entry.file_path}
                       </a>
                     </li>
@@ -220,6 +252,22 @@ function StaffDashboard({ token }) {
                     </div>
                   </div>
                 )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <h3>Automatic matches</h3>
+        {matches.length === 0 ? (
+          <p>No automatic matches have been generated.</p>
+        ) : (
+          <div className="staff-card-list">
+            {matches.map((match) => (
+              <article className="staff-card" key={match.id}>
+                <p><strong>{match.lost_title}</strong> ↔ <strong>{match.found_title}</strong></p>
+                <p>Match score: {match.match_score}% · Status: {match.status}</p>
               </article>
             ))}
           </div>
@@ -300,6 +348,14 @@ function StaffDashboard({ token }) {
                       </label>
                     </div>
                     <div className="staff-actions">
+                      <button
+                        type="button"
+                        className="match-button"
+                        disabled={savingId === `match-${item.id}` || item.status !== "open" || !!item.deleted_at}
+                        onClick={() => handleMatch(item)}
+                      >
+                        {savingId === `match-${item.id}` ? "Matching..." : "Run automatic match"}
+                      </button>
                       <button type="submit" disabled={savingId === `item-${item.id}`}>
                         Save changes
                       </button>

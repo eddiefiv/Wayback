@@ -1,10 +1,36 @@
 const express = require("express");
+const fs = require("fs");
+const path = require("path");
+const multer = require("multer");
 const pool = require("../db");
 const requireAuth = require("../middleware/requireAuth");
 const requireRole = requireAuth.requireRole;
 const requirePermission = requireAuth.requirePermission;
 
 const router = express.Router();
+
+const uploadDirectory = path.join(__dirname, "..", "uploads");
+fs.mkdirSync(uploadDirectory, { recursive: true });
+
+const upload = multer({
+    dest: uploadDirectory,
+    limits: {
+        fileSize: 5 * 1024 * 1024,
+        files: 5
+    },
+    fileFilter: (req, file, callback) => {
+        if ([
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "application/pdf"
+        ].includes(file.mimetype)) {
+            callback(null, true);
+        } else {
+            callback(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname));
+        }
+    }
+});
 
 router.get("/mine", requireAuth, requireRole("community"), async (req, res) => {
     try {
@@ -218,9 +244,41 @@ router.patch("/:claimId/review", requireAuth, requireRole("security_staff"), asy
     }
 });
 
-router.post("/:itemId", requireAuth, requireRole("community"), requirePermission("can_claim"), async (req, res) => {
+router.post("/:itemId", requireAuth, requireRole("community"), requirePermission("can_claim"), upload.array("evidence_files", 5), async (req, res) => {
     const itemId = Number(req.params.itemId);
-    const { explanation, evidence } = req.body || {};
+    const { explanation } = req.body || {};
+    let evidence = [];
+
+    if (req.body.evidence) {
+        try {
+            evidence = JSON.parse(req.body.evidence);
+        } catch {
+            evidence = [];
+        }
+    } else if (Array.isArray(req.body.evidence)) {
+        evidence = req.body.evidence;
+    }
+
+    let descriptions = [];
+    if (req.body.evidence_descriptions) {
+        try {
+            descriptions = JSON.parse(req.body.evidence_descriptions);
+        } catch {
+            descriptions = [];
+        }
+    }
+
+    evidence = evidence.map((entry) => ({
+        file_path: entry.file_path,
+        description: entry.description
+    }));
+
+    for (const file of req.files || []) {
+        evidence.push({
+            file_path: `/uploads/${path.basename(file.path)}`,
+            description: descriptions.shift() || file.originalname
+        });
+    }
 
     if (
         !Number.isInteger(itemId) ||
